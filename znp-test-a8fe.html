@@ -33968,7 +33968,7 @@ const q = document.getElementById('q');
 
 document.getElementById('n-case').textContent = CASES.length;
 document.getElementById('n-celeb').textContent = CELEBS.length || '준비 중';
-document.getElementById('cnt').textContent = `완성 ${CASES.length}건 · 갱신 2026-12-04`;
+document.getElementById('cnt').textContent = `완성 ${CASES.length}건 · 갱신 2026-12-07`;
 
 function setTab(t){
   TAB = t;
@@ -34790,7 +34790,7 @@ body:has(#viewer.on) #ops-chip{z-index:5}
       vv.pause(); vv.removeAttribute('src'); vv.style.display = 'none';
       vpImg.src = c.thumb; vpImg.style.display = ''; albl.innerHTML = 'AFTER · <b>베스트 이미지</b> <span style="opacity:.6">· ' + (c.videoOmitted ? '전환 영상 없음' : '전환 영상 제작 중') + '</span>';
     }
-    renderCombo(c); applyShadeChipState(c);
+    renderCombo(c); applyShadeChipState(c); shadeBest();
     $('npanel').classList.remove('on'); $('ntext').value = rec(c.name).text || ''; $('ntool').style.display = '';
   };
   const _closeV = closeV;
@@ -34849,7 +34849,14 @@ body:has(#viewer.on) #ops-chip{z-index:5}
     if(!CUR) return; CURSHADE = (CURSHADE === id) ? null : id; rec(CUR.name).shade = CURSHADE; save();
     applyShadeChipState(CUR);
     if(CURP && compCv.style.display !== 'none') drawComposite(CUR, CURP, ok => { if(ok) compCv.style.display = ''; });
+    else shadeBest();
   };
+  /* 영상 없는 케이스의 첫 화면(베스트 이미지)은 <img> 라 셰이드가 얹히지 않았다 → 셰이드가 켜져 있으면 베스트 이미지를
+     합성 캔버스(치아 창)로 그려 얹는다 (2026-12-07 대표님 요청). 영상이 있는 케이스의 영상 화면은 종전대로(영상에는 얹지 않음). */
+  function shadeBest(){
+    const c = CUR; if(!c || c.video || c.bestOmitted || !c.maskPoly || !c.thumb || !CURSHADE || VIEW !== 'video' || NOTE) return;
+    drawComposite(c, {url: c.thumb}, ok => { if(ok && CUR === c && VIEW === 'video'){ vpImg.style.display = 'none'; compCv.style.display = ''; syncZoom(); } });
+  }
   function applyShadeChipState(c){
     CURSHADE = rec(c.name).shade || null; if(CURSHADE && CURSHADE in SHADE_ALIAS) CURSHADE = SHADE_ALIAS[CURSHADE]; if(CURSHADE && !SHADES.some(x => x.id === CURSHADE)) CURSHADE = null;
     document.querySelectorAll('#pcombo .shade .chip').forEach(b => b.classList.toggle('on', b.dataset.s === CURSHADE));
@@ -34903,7 +34910,7 @@ body:has(#viewer.on) #ops-chip{z-index:5}
   function syncZoom(){ try{ const ref = zooms.find(z => z.media === vpImg) || zooms[0]; if(!ref) return; zooms.forEach(z => { if(!afterhalf.contains(z.media)) return; z.Z.s = ref.Z.s; z.Z.x = ref.Z.x; z.Z.y = ref.Z.y; z.media.style.transform = ref.Z.s === 1 ? '' : `translate(${ref.Z.x}px,${ref.Z.y}px) scale(${ref.Z.s})`; }); }catch(e){} }
   function keepZoom(fn){ let saved = null; try{ saved = zooms.map(z => ({s:z.Z.s, x:z.Z.x, y:z.Z.y})); }catch(e){} fn(); if(saved){ try{ zooms.forEach((z, i) => { Object.assign(z.Z, saved[i]); z.media.style.transform = saved[i].s === 1 ? '' : `translate(${saved[i].x}px,${saved[i].y}px) scale(${saved[i].s})`; }); }catch(e){} } }
   const _sp = selPreset; selPreset = function(i){ exitNote(); keepZoom(() => _sp(i)); VIEW = CUR && CUR.presets ? CUR.presets[i].id : 'preset'; };
-  const _sb = selBest;   selBest   = function(){ if(CUR && CUR.bestOmitted && CUR.presets && CUR.presets.length){ selPreset(0); return; } exitNote(); _sb(); VIEW = 'video'; CURP = null; };
+  const _sb = selBest;   selBest   = function(){ if(CUR && CUR.bestOmitted && CUR.presets && CUR.presets.length){ selPreset(0); return; } exitNote(); _sb(); VIEW = 'video'; CURP = null; shadeBest(); };
 
   /* ── 4. 노트·그리기 (애프터 영역 위 캔버스, 정규화 좌표 저장) ── */
   let VIEW = 'video', NOTE = false, COLOR = '#F15F27', WIDTH = 4, ERASE = false, drawing = false, cur = null;
